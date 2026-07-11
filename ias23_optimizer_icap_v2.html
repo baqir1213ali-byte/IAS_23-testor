@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IAS 23 · Capitalization Optimizer — ICAP Working Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#060D18; --panel:#101F33; --panel-2:#0D1A2B; --panel-3:#0A1524;
+    --line:#1C3350; --grid:#12233A; --text:#E7EDF4; --muted:#7C93AC; --muted-2:#4E657D;
+    --gold:#D9AE5C; --gold-dim:#8A7038; --rose:#C25B4A; --rose-dim:#7A3E34; --rose-bright:#E4685A;
+    --cyan:#4FB6C7;
+    --mono:'IBM Plex Mono', monospace; --sans:'IBM Plex Sans', sans-serif; --disp:'Space Grotesk', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      radial-gradient(ellipse at 20% -10%, #10233C 0%, transparent 55%),
+      var(--bg-deep);
+    color:var(--text); font-family:var(--sans); min-height:100vh; padding:32px 24px 80px;
+  }
+  .wrap{max-width:1440px;margin:0 auto;}
+  header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px;}
+  .brand-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+  .brand-eyebrow::before{content:'';width:6px;height:6px;background:var(--cyan);display:inline-block;box-shadow:0 0 8px var(--cyan);}
+  h1{font-family:var(--disp);font-size:28px;font-weight:700;margin:0;letter-spacing:-0.01em;}
+  h1 span{color:var(--gold);}
+  .standard-tag{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);padding:8px 14px;background:var(--panel-2);}
+  .standard-tag b{color:var(--text);font-weight:600;}
+
+  .grid{display:grid;grid-template-columns:430px 1fr;gap:24px;align-items:start;}
+  @media (max-width:1000px){ .grid{grid-template-columns:1fr;} }
+
+  .panel{background:var(--panel);border:1px solid var(--line);position:relative;}
+  .panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.5;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);}
+  .panel-head h2{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;}
+  .panel-num{font-family:var(--mono);font-size:11px;color:var(--muted-2);}
+
+  .input-col{display:flex;flex-direction:column;gap:16px;}
+  .field-group{padding:15px 16px;}
+
+  fieldset{border:1px dashed var(--line);padding:12px 12px 14px;margin:0;}
+  fieldset.danger{border-color:var(--rose-dim);}
+  legend{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);padding:0 8px;}
+  legend.danger-legend{color:var(--rose-bright);}
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;}
+  .row:last-child{margin-bottom:0;}
+  label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px;font-family:var(--mono);}
+  .input-wrap{position:relative;}
+  .input-wrap span.suffix{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:10.5px;color:var(--muted-2);pointer-events:none;}
+  input[type=number], input[type=date]{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    font-family:var(--mono);font-size:12.5px;padding:8px 9px;outline:none;
+    transition:border-color .15s, box-shadow .15s; color-scheme:dark;
+  }
+  input[type=number]{padding-right:28px;}
+  input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(79,182,199,0.12);}
+  .single{margin-bottom:9px;}
+  .single:last-child{margin-bottom:0;}
+
+  /* specific loan cards */
+  .spec-card{border:1px solid var(--line);background:var(--panel-3);padding:12px;margin-bottom:10px;position:relative;}
+  .spec-card:last-of-type{margin-bottom:0;}
+  .spec-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .spec-card-head span{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);}
+  .card-remove{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);width:24px;height:24px;cursor:pointer;font-family:var(--mono);font-size:13px;line-height:1;}
+  .card-remove:hover{border-color:var(--rose);color:var(--rose-bright);}
+
+  /* mini dynamic tables */
+  .mini-table{width:100%;border-collapse:collapse;margin-bottom:9px;}
+  .mini-table th{font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted-2);text-align:left;padding:0 5px 5px;font-weight:500;}
+  .mini-table td{padding:0 5px 7px;}
+  .mini-table input{padding:6px 7px;font-size:11.5px;}
+  .row-remove{background:var(--panel-3);border:1px solid var(--line);color:var(--muted);width:26px;height:26px;cursor:pointer;font-family:var(--mono);font-size:13px;line-height:1;}
+  .row-remove:hover{border-color:var(--rose);color:var(--rose-bright);}
+  .add-row-btn{width:100%;background:transparent;border:1px dashed var(--muted-2);color:var(--muted);font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;padding:8px;cursor:pointer;transition:all .15s;}
+  .add-row-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+  .wacr-readout{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:11px;padding-top:11px;border-top:1px solid var(--line);}
+  .wacr-readout b{color:var(--gold);font-size:15px;font-family:var(--disp);}
+
+  .warn-banner{display:none;margin-top:11px;background:rgba(194,91,74,0.12);border:1px solid var(--rose);color:var(--rose-bright);font-family:var(--mono);font-size:10.5px;line-height:1.6;padding:9px 11px;align-items:flex-start;gap:8px;}
+  .warn-banner.show{display:flex;}
+  .warn-banner .wi{flex-shrink:0;font-size:14px;}
+
+  .assumptions{font-family:var(--mono);font-size:9.5px;color:var(--muted-2);line-height:1.7;padding:13px 16px 16px;border-top:1px solid var(--line);}
+  .assumptions b{color:var(--muted);}
+
+  .tl-note{font-family:var(--mono);font-size:10px;color:var(--rose-bright);margin-top:6px;display:none;}
+  .tl-note.show{display:block;}
+
+  /* output side */
+  .output-col{display:flex;flex-direction:column;gap:22px;}
+  .output-top{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);}
+  .metric{background:var(--panel);padding:18px;}
+  .metric .m-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;}
+  .metric .m-value{font-family:var(--disp);font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .metric.gold .m-value{color:var(--gold);}
+  .metric.rose .m-value{color:var(--rose);}
+  .metric .m-sub{font-family:var(--mono);font-size:10px;color:var(--muted-2);margin-top:6px;}
+
+  .stack-body{padding:20px 20px 16px;}
+  .stack-bar{display:flex;width:100%;height:42px;border:1px solid var(--line);overflow:hidden;position:relative;}
+  .seg{height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10.5px;font-weight:600;transition:width .5s cubic-bezier(.4,0,.2,1);white-space:nowrap;overflow:hidden;}
+  .seg.cap{background:repeating-linear-gradient(135deg,var(--gold) 0px,var(--gold) 10px,#c49a4c 10px,#c49a4c 11px);color:#1a1305;}
+  .seg.exp{background:repeating-linear-gradient(135deg,var(--rose) 0px,var(--rose) 10px,#a84a3a 10px,#a84a3a 11px);color:#2a0f0a;}
+  .stack-legend{display:flex;gap:20px;margin-top:13px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;color:var(--muted);}
+  .swatch{width:11px;height:11px;flex-shrink:0;}
+  .swatch.cap{background:var(--gold);}
+  .swatch.exp{background:var(--rose);}
+
+  .timeline{padding:16px 20px 20px;border-top:1px solid var(--line);}
+  .timeline-track{position:relative;height:32px;background:var(--panel-2);border:1px solid var(--line);overflow:hidden;}
+  .tl-active{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(79,182,199,.28),rgba(79,182,199,.12));width:100%;}
+  .tl-suspend{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(194,91,74,.4) 0,rgba(194,91,74,.4) 6px,transparent 6px,transparent 12px);border-left:1px dashed var(--rose);border-right:1px dashed var(--rose);}
+  .tl-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--muted-2);margin-top:7px;}
+
+  /* statement */
+  .statement{padding:6px 0 6px;}
+  .stmt-row{display:flex;justify-content:space-between;padding:10px 20px;font-family:var(--mono);font-size:12px;border-bottom:1px solid var(--line);}
+  .stmt-row.indent{padding-left:34px;color:var(--muted);}
+  .stmt-row.sub{background:var(--panel-2);font-weight:600;}
+  .stmt-row.sub .v{color:var(--text);}
+  .stmt-row.grand{background:var(--panel-2);font-weight:700;border-bottom:none;border-top:2px solid var(--line);}
+  .stmt-row.grand .v{color:var(--gold);font-size:14px;}
+  .stmt-row.expense-row .v{color:var(--rose);}
+  .stmt-row .v{font-variant-numeric:tabular-nums;}
+  .stmt-row:last-child{border-bottom:none;}
+  .stmt-neg{color:var(--rose-bright);}
+
+  /* working note table */
+  .breakdown{border-top:1px solid var(--line);overflow-x:auto;}
+  table.full{width:100%;border-collapse:collapse;min-width:920px;}
+  table.full thead th{text-align:left;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-2);padding:11px 14px;border-bottom:1px solid var(--line);font-weight:500;white-space:nowrap;}
+  table.full thead th:not(:first-child):not(:nth-child(2)), table.full tbody td:not(:first-child):not(:nth-child(2)){text-align:right;}
+  table.full tbody td{padding:10px 14px;font-family:var(--mono);font-size:11.5px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap;}
+  table.full tbody tr:last-child td{border-bottom:none;}
+  table.full tbody tr.total td{font-weight:600;background:var(--panel-2);}
+  .badge{font-size:9px;font-family:var(--mono);padding:2px 6px;margin-left:6px;white-space:nowrap;display:inline-block;}
+  .badge.active{color:var(--gold);border:1px solid var(--gold-dim);}
+  .badge.suspended{color:var(--rose-bright);border:1px solid var(--rose);}
+  .badge.before, .badge.after{color:var(--muted);border:1px solid var(--muted-2);}
+  .badge.excl{color:var(--rose-bright);border:1px solid var(--rose);}
+
+  footer{margin-top:26px;font-family:var(--mono);font-size:10px;color:var(--muted-2);text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand-eyebrow">Financial Architecture Desk — ICAP Working Edition</div>
+      <h1>Borrowing Cost <span>Capitalization</span> Optimizer</h1>
+    </div>
+    <div class="standard-tag">Reference standard&nbsp; <b>IAS 23 — Borrowing Costs</b></div>
+  </header>
+
+  <div class="grid">
+
+    <!-- INPUT COLUMN -->
+    <div class="input-col">
+
+      <div class="panel">
+        <div class="panel-head"><h2>Construction Timeline</h2><span class="panel-num">§ 01</span></div>
+        <div class="field-group">
+          <fieldset>
+            <legend>Capitalization Window</legend>
+            <div class="row">
+              <div><label>Commencement Date</label><input type="date" id="commenceDate" value="2026-01-01"></div>
+              <div><label>Ceasing Date</label><input type="date" id="ceaseDate" value="2026-12-31"></div>
+            </div>
+          </fieldset>
+          <fieldset style="margin-top:12px;">
+            <legend>Suspension Period (optional)</legend>
+            <div class="row">
+              <div><label>Suspension Start</label><input type="date" id="suspendStart" value=""></div>
+              <div><label>Suspension End</label><input type="date" id="suspendEnd" value=""></div>
+            </div>
+          </fieldset>
+          <div class="tl-note" id="dateError">⚠ Ceasing date must fall after Commencement date.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Specific Borrowings</h2><span class="panel-num">§ 02</span></div>
+        <div class="field-group" id="specificLoanBody"></div>
+        <div style="padding:0 16px 16px;"><button class="add-row-btn" id="addSpecificLoan" type="button">+ Add Specific Loan</button></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>General Borrowings Pool</h2><span class="panel-num">§ 03</span></div>
+        <div class="field-group" id="generalLoanBody"></div>
+        <div style="padding:0 16px 16px;">
+          <button class="add-row-btn" id="addGeneralLoan" type="button">+ Add General Loan</button>
+          <div class="wacr-readout"><span>Capitalization Rate (ICAP method)</span><b id="wacrMini">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Construction Expenditures</h2><span class="panel-num">§ 04</span></div>
+        <div class="field-group">
+          <table class="mini-table">
+            <thead><tr><th>Expenditure (USD)</th><th>Date Incurred</th><th></th></tr></thead>
+            <tbody id="expenditureBody"></tbody>
+          </table>
+          <button class="add-row-btn" id="addExpenditure" type="button">+ Add Expenditure Tranche</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Temporary Investment</h2><span class="panel-num">§ 05</span></div>
+        <div class="field-group">
+          <div class="single">
+            <label>Temporary Investment Rate</label>
+            <div class="input-wrap"><input type="number" id="invRate" value="4" step="0.01" min="0"><span class="suffix">%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Exclusions &amp; Ineligible Sources</h2><span class="panel-num">§ 06</span></div>
+        <div class="field-group">
+          <fieldset class="danger">
+            <legend class="danger-legend">Non-Qualifying Funds</legend>
+            <div class="row">
+              <div><label>Equity / Share Capital</label><div class="input-wrap"><input type="number" id="nqEquity" value="0" min="0"><span class="suffix">USD</span></div></div>
+              <div><label>Dividends Paid</label><div class="input-wrap"><input type="number" id="nqDividends" value="0" min="0"><span class="suffix">USD</span></div></div>
+            </div>
+            <div class="row">
+              <div><label>Rights Issue Proceeds</label><div class="input-wrap"><input type="number" id="nqRights" value="0" min="0"><span class="suffix">USD</span></div></div>
+              <div><label>Government Grants (IAS 20)</label><div class="input-wrap"><input type="number" id="nqGrants" value="0" min="0"><span class="suffix">USD</span></div></div>
+            </div>
+            <div class="warn-banner" id="nqWarning"><span class="wi">⚠</span><span>Excluded: Equity, Dividends, and Grants do not qualify as borrowing costs under IAS 23.</span></div>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="assumptions">
+          <b>Model assumptions —</b><br>
+          All interest and investment income use Amount × Rate × (Months/12); partial months are pro-rated on a 30-day convention.<br>
+          Idle funds are tracked in aggregate across all specific borrowings; expenditure is drawn first from specific idle funds, then from the general pool.<br>
+          General Borrowings Capitalization Rate follows the ICAP method: Outstanding Months run from each loan's Borrow Date to the Ceasing date (used as year-end), clipped to the Commencement-to-Ceasing window; Loan Outstanding = Amount × (Months ÷ 12); Rate = Total Interest ÷ Total Loan Outstanding. A repayment splits a loan into a repaid-portion segment and a remaining-balance segment, each with its own outstanding months.<br>
+          Interest is recognized on an accrual basis for capitalization purposes — accrual timing governs capitalize-vs-expense, not settlement/arrears date.<br>
+          Non-qualifying funds reduce the general-pool eligible expenditure base pro-rata before WACR is applied.<br>
+          Capitalizable general interest is capped at actual borrowing costs incurred on the pool across the full window.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- OUTPUT COLUMN -->
+    <div class="output-col">
+
+      <div class="output-top">
+        <div class="metric gold"><div class="m-label">Weighted Avg. Cap. Rate</div><div class="m-value" id="outWACR">—</div><div class="m-sub">general pool blended rate</div></div>
+        <div class="metric gold"><div class="m-label">Interest to Capitalize</div><div class="m-value" id="outCap">—</div><div class="m-sub">added to asset cost</div></div>
+        <div class="metric rose"><div class="m-label">Interest to Expense</div><div class="m-value" id="outExp">—</div><div class="m-sub">recognized in P&amp;L</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Capitalization Split</h2><span class="panel-num">§ 07</span></div>
+        <div class="stack-body">
+          <div class="stack-bar">
+            <div class="seg cap" id="segCap" style="width:50%">CAPITALIZE</div>
+            <div class="seg exp" id="segExp" style="width:50%">EXPENSE</div>
+          </div>
+          <div class="stack-legend">
+            <div class="legend-item"><span class="swatch cap"></span> Capitalized — increases carrying amount of qualifying asset</div>
+            <div class="legend-item"><span class="swatch exp"></span> Expensed — suspension / pre-commencement / post-ceasing accruals + non-capitalizable excess</div>
+          </div>
+        </div>
+        <div class="timeline">
+          <label style="margin-bottom:7px;">Capitalization Window — Active vs. Suspended</label>
+          <div class="timeline-track">
+            <div class="tl-active" id="tlActive"></div>
+            <div class="tl-suspend" id="tlSuspend" style="left:0%;width:0%"></div>
+          </div>
+          <div class="tl-labels"><span id="tlStartLabel">—</span><span id="tlEndLabel">—</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Income Statement — Capitalization Summary</h2><span class="panel-num">§ 08</span></div>
+        <div class="statement" id="statementBody"></div>
+      </div>
+
+      <div class="panel breakdown">
+        <div class="panel-head"><h2>Working Note — Chronological Idle-Funds Schedule</h2><span class="panel-num">§ 09</span></div>
+        <table class="full">
+          <thead><tr><th>Date</th><th>Action</th><th>Loan Balance</th><th>Idle Funds</th><th>Months Gap</th><th>Gross Interest</th><th>Investment Income</th><th>Net Capitalized</th></tr></thead>
+          <tbody id="workingNoteBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel breakdown">
+        <div class="panel-head"><h2>Working Note — General Borrowings (ICAP Method)</h2><span class="panel-num">§ 10</span></div>
+        <table class="full" style="min-width:760px;">
+          <thead><tr><th>Loan Name</th><th>Borrow Date</th><th>Loan Amount</th><th>Outstanding Months</th><th>Loan Outstanding</th><th>Interest Rate</th><th>Interest</th></tr></thead>
+          <tbody id="generalWorkingNoteBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>IAS 23 CAPITALIZATION OPTIMIZER · ICAP WORKING EDITION · MODEL OUTPUTS ARE ILLUSTRATIVE — VERIFY AGAINST ENTITY ACCOUNTING POLICY BEFORE FINANCIAL STATEMENT USE</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => isFinite(n) ? Math.round(n).toLocaleString('en-US') : '0';
+const fmtUSD = n => (n<0?'(':'') + '$' + fmt(Math.abs(n)) + (n<0?')':'');
+const fmtPct = n => (isFinite(n) ? n.toFixed(2) : '0.00') + '%';
+const fmtDate = d => d ? d.toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'}) : '—';
+
+function monthsBetween(d1, d2){
+  const months = (d2.getFullYear()-d1.getFullYear())*12 + (d2.getMonth()-d1.getMonth());
+  const dayFrac = (d2.getDate()-d1.getDate())/30;
+  return months + dayFrac;
+}
+function parseDateVal(id){
+  const v = $(id).value;
+  return v ? new Date(v + 'T00:00:00') : null;
+}
+function parseDateStr(v, fallback){
+  return v ? new Date(v + 'T00:00:00') : fallback;
+}
+
+/* ---------- dynamic rows: specific loan cards ---------- */
+let specCardCount = 0;
+function addSpecificLoanRow(amt, rate, other, receipt, repayDate, repayAmt){
+  specCardCount++;
+  const div = document.createElement('div');
+  div.className = 'spec-card';
+  div.innerHTML = `
+    <div class="spec-card-head"><span>Specific Loan ${specCardCount}</span><button class="card-remove" type="button" title="Remove">×</button></div>
+    <div class="row">
+      <div><label>Loan Amount</label><div class="input-wrap"><input type="number" class="sp-amt" value="${amt}" min="0"><span class="suffix">USD</span></div></div>
+      <div><label>Interest Rate</label><div class="input-wrap"><input type="number" class="sp-rate" value="${rate}" step="0.01" min="0"><span class="suffix">%</span></div></div>
+    </div>
+    <div class="row">
+      <div><label>Other Borrowing Costs</label><div class="input-wrap"><input type="number" class="sp-other" value="${other}" min="0"><span class="suffix">USD</span></div></div>
+      <div><label>Receipt Date</label><input type="date" class="sp-receipt" value="${receipt}"></div>
+    </div>
+    <div class="row">
+      <div><label>Repayment Date (optional)</label><input type="date" class="sp-repaydate" value="${repayDate}"></div>
+      <div><label>Repayment Amount</label><div class="input-wrap"><input type="number" class="sp-repayamt" value="${repayAmt}" min="0"><span class="suffix">USD</span></div></div>
+    </div>`;
+  $('specificLoanBody').appendChild(div);
+}
+let genCardCount = 0;
+function addGeneralLoanRow(name, amt, rate, borrowMonth, repayAmt, repayMonth){
+  genCardCount++;
+  const div = document.createElement('div');
+  div.className = 'spec-card gen-card';
+  div.innerHTML = `
+    <div class="spec-card-head"><span>General Loan ${genCardCount}</span><button class="card-remove" type="button" title="Remove">×</button></div>
+    <div class="row">
+      <div><label>Borrower / Loan Name (optional)</label><input type="text" class="gl-name" value="${name}"></div>
+      <div><label>Loan Amount</label><div class="input-wrap"><input type="number" class="gl-amt" value="${amt}" min="0"><span class="suffix">USD</span></div></div>
+    </div>
+    <div class="row">
+      <div><label>Annual Interest Rate</label><div class="input-wrap"><input type="number" class="gl-rate" value="${rate}" step="0.01" min="0"><span class="suffix">%</span></div></div>
+      <div><label>Borrow Date (Month)</label><input type="month" class="gl-borrow" value="${borrowMonth}"></div>
+    </div>
+    <div class="row">
+      <div><label>Repayment Amount (optional)</label><div class="input-wrap"><input type="number" class="gl-repayamt" value="${repayAmt}" min="0"><span class="suffix">USD</span></div></div>
+      <div><label>Repayment Date (optional)</label><input type="month" class="gl-repaydate" value="${repayMonth}"></div>
+    </div>`;
+  $('generalLoanBody').appendChild(div);
+}
+function addExpenditureRow(amt, date){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="number" class="exp-amt" value="${amt}" min="0"></td>
+    <td><input type="date" class="exp-date" value="${date}"></td>
+    <td><button class="row-remove" type="button" title="Remove">×</button></td>`;
+  $('expenditureBody').appendChild(tr);
+}
+
+$('addSpecificLoan').addEventListener('click', () => { addSpecificLoanRow(0,0,0,$('commenceDate').value,'',0); calculate(); });
+$('addGeneralLoan').addEventListener('click', () => { addGeneralLoanRow('', 0, 0, $('commenceDate').value.slice(0,7), 0, ''); calculate(); });
+$('addExpenditure').addEventListener('click', () => { addExpenditureRow(0, $('commenceDate').value); calculate(); });
+
+document.addEventListener('click', e => {
+  if(e.target.classList.contains('row-remove')){
+    const tbody = e.target.closest('tbody');
+    if(tbody.children.length > 1){ e.target.closest('tr').remove(); calculate(); }
+  }
+  if(e.target.classList.contains('card-remove')){
+    const card = e.target.closest('.spec-card');
+    const container = card.parentElement;
+    if(container.children.length > 1){ card.remove(); calculate(); }
+  }
+});
+document.addEventListener('input', calculate);
+
+/* seed defaults */
+addSpecificLoanRow(4000000, 6.5, 45000, '2026-01-01', '', 0);
+addGeneralLoanRow('Term Loan A', 6000000, 5.8, '2026-01', 0, '');
+addGeneralLoanRow('Term Loan B', 3000000, 7.1, '2026-04', 0, '');
+addGeneralLoanRow('Revolving Facility C', 2000000, 6.0, '2026-01', 500000, '2026-09');
+addExpenditureRow(2000000, '2026-01-01');
+addExpenditureRow(2500000, '2026-04-01');
+addExpenditureRow(2500000, '2026-08-01');
+
+/* ---------- main calculation ---------- */
+function calculate(){
+  const commence = parseDateVal('commenceDate');
+  const cease = parseDateVal('ceaseDate');
+  const dateErrorEl = $('dateError');
+
+  if(!commence || !cease || cease.getTime() <= commence.getTime()){
+    dateErrorEl.classList.add('show');
+    ['outWACR','outCap','outExp'].forEach(id => $(id).textContent = '—');
+    $('workingNoteBody').innerHTML = '<tr><td colspan="8" style="color:var(--muted-2)">Enter a valid Commencement → Ceasing date range to compute.</td></tr>';
+    $('statementBody').innerHTML = '';
+    return;
+  }
+  dateErrorEl.classList.remove('show');
+
+  const susStart = parseDateVal('suspendStart');
+  const susEnd = parseDateVal('suspendEnd');
+  const hasSuspension = susStart && susEnd && susEnd.getTime() > susStart.getTime();
+  const invRate = (parseFloat($('invRate').value) || 0) / 100;
+
+  function classify(date){
+    const t = date.getTime();
+    if(t < commence.getTime()) return 'before';
+    if(t >= cease.getTime()) return 'after';
+    if(hasSuspension && t >= susStart.getTime() && t < susEnd.getTime()) return 'suspended';
+    return 'active';
+  }
+
+  /* --- gather specific loans --- */
+  const specCards = [...document.querySelectorAll('#specificLoanBody .spec-card')].map(card => ({
+    amt: parseFloat(card.querySelector('.sp-amt').value) || 0,
+    rate: (parseFloat(card.querySelector('.sp-rate').value) || 0) / 100,
+    other: parseFloat(card.querySelector('.sp-other').value) || 0,
+    receipt: parseDateStr(card.querySelector('.sp-receipt').value, commence),
+    repayDate: card.querySelector('.sp-repaydate').value ? new Date(card.querySelector('.sp-repaydate').value + 'T00:00:00') : null,
+    repayAmt: parseFloat(card.querySelector('.sp-repayamt').value) || 0
+  }));
+
+  /* --- gather expenditures --- */
+  const expRows = [...document.querySelectorAll('#expenditureBody tr')].map(tr => ({
+    amt: parseFloat(tr.querySelector('.exp-amt').value) || 0,
+    date: parseDateStr(tr.querySelector('.exp-date').value, commence)
+  }));
+
+  /* --- general loan pool: ICAP outstanding-months methodology --- */
+  const parseMonthVal = v => v ? new Date(v + '-01T00:00:00') : null;
+  const glCards = [...document.querySelectorAll('#generalLoanBody .gen-card')].map((card, idx) => ({
+    name: card.querySelector('.gl-name').value.trim() || ('General Loan ' + (idx+1)),
+    amt: parseFloat(card.querySelector('.gl-amt').value) || 0,
+    rate: (parseFloat(card.querySelector('.gl-rate').value) || 0) / 100,
+    borrowDate: parseMonthVal(card.querySelector('.gl-borrow').value) || commence,
+    repayAmt: parseFloat(card.querySelector('.gl-repayamt').value) || 0,
+    repayDate: parseMonthVal(card.querySelector('.gl-repaydate').value)
+  }));
+
+  /* Year window for General Borrowings = Commencement (year start) -> Ceasing (year end),
+     reusing the same month-based engine already used elsewhere in the app. */
+  function computeLoanSegments(loan, yearStart, yearEnd){
+    const effBorrow = new Date(Math.max(loan.borrowDate.getTime(), yearStart.getTime()));
+    if(effBorrow.getTime() >= yearEnd.getTime()) return [];
+    const segments = [];
+    let effRepay = null;
+    if(loan.repayDate && loan.repayAmt > 0){
+      const clamped = new Date(Math.min(Math.max(loan.repayDate.getTime(), yearStart.getTime()), yearEnd.getTime()));
+      if(clamped.getTime() > effBorrow.getTime()) effRepay = clamped;
+    }
+    if(effRepay){
+      const repaidAmt = Math.min(loan.repayAmt, loan.amt);
+      const remaining = loan.amt - repaidAmt;
+      const isPartial = remaining > 0.01;
+      const months1 = monthsBetween(effBorrow, effRepay);
+      segments.push({name: loan.name, borrowDate: loan.borrowDate, amt: repaidAmt, months: Math.max(months1,0), rate: loan.rate, tag: isPartial ? 'repaid portion' : 'repaid before year-end'});
+      if(isPartial){
+        const months2 = monthsBetween(effBorrow, yearEnd);
+        segments.push({name: loan.name, borrowDate: loan.borrowDate, amt: remaining, months: Math.max(months2,0), rate: loan.rate, tag: 'remaining balance'});
+      }
+    } else {
+      const months = monthsBetween(effBorrow, yearEnd);
+      segments.push({name: loan.name, borrowDate: loan.borrowDate, amt: loan.amt, months: Math.max(months,0), rate: loan.rate, tag: ''});
+    }
+    return segments;
+  }
+
+  let glWorkingRows = [];
+  glCards.forEach(loan => {
+    computeLoanSegments(loan, commence, cease).forEach(seg => {
+      const outstanding = seg.amt * (seg.months/12);
+      const interest = outstanding * seg.rate;
+      glWorkingRows.push({...seg, outstanding, interest});
+    });
+  });
+  const totalLoanOutstanding = glWorkingRows.reduce((s,r) => s + r.outstanding, 0);
+  const totalGeneralInterest = glWorkingRows.reduce((s,r) => s + r.interest, 0);
+  const WACR = totalLoanOutstanding > 0 ? totalGeneralInterest / totalLoanOutstanding : 0;
+
+  /* --- exclusions --- */
+  const nqEquity = parseFloat($('nqEquity').value) || 0;
+  const nqDividends = parseFloat($('nqDividends').value) || 0;
+  const nqRights = parseFloat($('nqRights').value) || 0;
+  const nqGrants = parseFloat($('nqGrants').value) || 0;
+  const nqTotal = nqEquity + nqDividends + nqRights + nqGrants;
+  $('nqWarning').classList.toggle('show', nqTotal > 0);
+
+  /* --- build chronological event list --- */
+  let events = [];
+  specCards.forEach((s,i) => {
+    events.push({date:s.receipt, type:'receipt', loanIndex:i, amount:s.amt});
+    if(s.repayDate && s.repayAmt > 0) events.push({date:s.repayDate, type:'repayment', loanIndex:i, amount:s.repayAmt});
+  });
+  expRows.forEach(e => events.push({date:e.date, type:'expenditure', amount:e.amt}));
+  events.push({date:commence, type:'marker', label:'Commencement of Capitalization'});
+  events.push({date:cease, type:'marker', label:'Ceasing of Capitalization'});
+  if(hasSuspension){
+    events.push({date:susStart, type:'marker', label:'Suspension Begins'});
+    events.push({date:susEnd, type:'marker', label:'Suspension Ends'});
+  }
+  events.sort((a,b) => a.date - b.date);
+
+  const uniqueDatesMap = new Map();
+  events.forEach(e => {
+    const key = e.date.getTime();
+    if(!uniqueDatesMap.has(key)) uniqueDatesMap.set(key, []);
+    uniqueDatesMap.get(key).push(e);
+  });
+  const uniqueDates = [...uniqueDatesMap.keys()].sort((a,b) => a-b).map(k => ({date:new Date(k), events:uniqueDatesMap.get(k)}));
+
+  /* --- walk chronological loop --- */
+  let states = [];
+  let generalExcessTranches = [];
+  let workingNoteRows = [];
+  let totalSpecGrossActive = 0, totalSpecInvIncomeActive = 0, totalSpecGrossExpensed = 0;
+
+  uniqueDates.forEach((ud, idx) => {
+    let months = 0, grossInterest = 0, invIncome = 0, netCap = 0, classification = null;
+    if(idx > 0){
+      const prev = states[idx-1];
+      months = monthsBetween(prev.date, ud.date);
+      grossInterest = specCards.reduce((s,card,i) => s + prev.loanBalances[i] * card.rate * (months/12), 0);
+      invIncome = prev.idleFunds * invRate * (months/12);
+      classification = classify(prev.date);
+      if(classification === 'active'){
+        netCap = Math.max(grossInterest - invIncome, 0);
+        totalSpecGrossActive += grossInterest;
+        totalSpecInvIncomeActive += invIncome;
+      } else {
+        totalSpecGrossExpensed += grossInterest;
+      }
+    }
+    let newBalances = idx > 0 ? [...states[idx-1].loanBalances] : specCards.map(() => 0);
+    let newIdle = idx > 0 ? states[idx-1].idleFunds : 0;
+    let actionsToday = [];
+    ud.events.forEach(e => {
+      if(e.type === 'receipt'){ newBalances[e.loanIndex] += e.amount; newIdle += e.amount; actionsToday.push('Loan ' + (e.loanIndex+1) + ' Received'); }
+      else if(e.type === 'repayment'){ newBalances[e.loanIndex] = Math.max(newBalances[e.loanIndex] - e.amount, 0); newIdle = Math.max(newIdle - e.amount, 0); actionsToday.push('Loan ' + (e.loanIndex+1) + ' Repaid'); }
+      else if(e.type === 'expenditure'){
+        const used = Math.min(e.amount, newIdle);
+        newIdle -= used;
+        if(e.amount - used > 0.01) generalExcessTranches.push({date: ud.date, amount: e.amount - used});
+        actionsToday.push('Expenditure Incurred');
+      }
+      else if(e.type === 'marker'){ actionsToday.push(e.label); }
+    });
+    states.push({date: ud.date, loanBalances: newBalances, idleFunds: newIdle});
+    workingNoteRows.push({
+      date: ud.date, action: actionsToday.join(' + ') || '—',
+      balance: newBalances.reduce((s,b) => s+b, 0), idle: newIdle,
+      months, gross: grossInterest, invIncome, net: netCap, classification
+    });
+  });
+
+  /* --- general pool: WACR applied to excess expenditure tranches from incurrence date --- */
+  const totalGeneralExcess = generalExcessTranches.reduce((s,t) => s + t.amount, 0);
+  const scaleFactor = totalGeneralExcess > 0 ? Math.max(totalGeneralExcess - nqTotal, 0) / totalGeneralExcess : 0;
+
+  let generalInterestActiveRaw = 0;
+  generalExcessTranches.forEach(t => {
+    const effStart = new Date(Math.max(t.date.getTime(), commence.getTime()));
+    if(effStart.getTime() >= cease.getTime()) return;
+    const totalMonths = monthsBetween(effStart, cease);
+    let suspendedMonths = 0;
+    if(hasSuspension){
+      const os = new Date(Math.max(effStart.getTime(), susStart.getTime()));
+      const oe = new Date(Math.min(cease.getTime(), susEnd.getTime()));
+      if(oe.getTime() > os.getTime()) suspendedMonths = monthsBetween(os, oe);
+    }
+    const activeMonths = Math.max(totalMonths - suspendedMonths, 0);
+    const eligibleAmt = t.amount * scaleFactor;
+    generalInterestActiveRaw += eligibleAmt * WACR * (activeMonths/12);
+  });
+  const overallTotalMonths = monthsBetween(commence, cease);
+  const generalActualIncurred = totalGeneralInterest;
+  const generalCapitalized = Math.min(generalInterestActiveRaw, generalActualIncurred);
+  const generalExpensed = Math.max(generalActualIncurred - generalCapitalized, 0);
+
+  /* --- other borrowing costs (arrangement fees), prorated by active/total window --- */
+  const overallSuspendedMonths = hasSuspension ? monthsBetween(
+    new Date(Math.max(susStart.getTime(), commence.getTime())),
+    new Date(Math.min(susEnd.getTime(), cease.getTime()))
+  ) : 0;
+  const overallActiveMonths = Math.max(overallTotalMonths - Math.max(overallSuspendedMonths,0), 0);
+  const otherCostsTotal = specCards.reduce((s,c) => s + c.other, 0);
+  const otherCostsActive = overallTotalMonths > 0 ? otherCostsTotal * (overallActiveMonths/overallTotalMonths) : 0;
+  const otherCostsExpensed = otherCostsTotal - otherCostsActive;
+
+  /* --- final aggregates --- */
+  const netSpecificInterestOnly = Math.max(totalSpecGrossActive - totalSpecInvIncomeActive, 0);
+  const specNetCapitalized = netSpecificInterestOnly + otherCostsActive;
+  const specExpensedTotal = totalSpecGrossExpensed + otherCostsExpensed;
+
+  const totalCapitalized = specNetCapitalized + generalCapitalized;
+  const totalExpensed = specExpensedTotal + generalExpensed;
+  const totalInterest = totalCapitalized + totalExpensed;
+
+  /* ---------- render top metrics ---------- */
+  $('outWACR').textContent = fmtPct(WACR*100);
+  $('wacrMini').textContent = fmtPct(WACR*100);
+  $('outCap').textContent = fmtUSD(totalCapitalized);
+  $('outExp').textContent = fmtUSD(totalExpensed);
+
+  /* ---------- stack bar ---------- */
+  const capPct = totalInterest > 0 ? (totalCapitalized/totalInterest*100) : 50;
+  const expPct = 100 - capPct;
+  $('segCap').style.width = capPct + '%';
+  $('segExp').style.width = expPct + '%';
+  $('segCap').textContent = capPct > 14 ? 'CAPITALIZE ' + capPct.toFixed(0) + '%' : (capPct > 4 ? capPct.toFixed(0)+'%' : '');
+  $('segExp').textContent = expPct > 14 ? 'EXPENSE ' + expPct.toFixed(0) + '%' : (expPct > 4 ? expPct.toFixed(0)+'%' : '');
+
+  /* ---------- timeline ---------- */
+  if(hasSuspension){
+    const fullDays = (cease.getTime()-commence.getTime());
+    const leftPct = (Math.max(susStart.getTime(), commence.getTime()) - commence.getTime()) / fullDays * 100;
+    const widthPct = (Math.min(susEnd.getTime(),cease.getTime()) - Math.max(susStart.getTime(),commence.getTime())) / fullDays * 100;
+    $('tlSuspend').style.left = leftPct + '%';
+    $('tlSuspend').style.width = Math.max(widthPct,0) + '%';
+  } else {
+    $('tlSuspend').style.width = '0%';
+  }
+  $('tlStartLabel').textContent = fmtDate(commence);
+  $('tlEndLabel').textContent = fmtDate(cease);
+
+  /* ---------- income statement ---------- */
+  let stmt = '';
+  stmt += stmtRow('Gross Interest — Specific Borrowings (active period)', totalSpecGrossActive);
+  stmt += stmtRow('Less: Temporary Investment Income on Idle Funds', -totalSpecInvIncomeActive, true);
+  stmt += stmtRow('Net Interest — Specific Borrowings', netSpecificInterestOnly, false, true);
+  stmt += stmtRow('Add: Other Borrowing Costs (active period)', otherCostsActive, true);
+  stmt += stmtRow('Net Amount Capitalized — Specific', specNetCapitalized, false, true);
+  stmt += stmtRow('Add: General Pool Interest Capitalized', generalCapitalized, true);
+  stmt += stmtRow('TOTAL AMOUNT CAPITALIZED TO QUALIFYING ASSET', totalCapitalized, false, false, true);
+  stmt += stmtRow('Total Borrowing Costs Expensed to Profit or Loss', totalExpensed, false, false, false, true);
+  $('statementBody').innerHTML = stmt;
+
+  /* ---------- working note table ---------- */
+  let wn = '';
+  workingNoteRows.forEach(r => {
+    const badge = r.classification ? `<span class="badge ${r.classification}">${r.classification.toUpperCase()}</span>` : '';
+    wn += `<tr>
+      <td>${fmtDate(r.date)}</td>
+      <td>${r.action}${badge}</td>
+      <td>${fmtUSD(r.balance)}</td>
+      <td>${fmtUSD(r.idle)}</td>
+      <td>${r.months ? r.months.toFixed(2) : '—'}</td>
+      <td>${r.gross ? fmtUSD(r.gross) : '—'}</td>
+      <td>${r.invIncome ? fmtUSD(r.invIncome) : '—'}</td>
+      <td>${r.net ? fmtUSD(r.net) : '—'}</td>
+    </tr>`;
+  });
+  if(nqTotal > 0){
+    wn += `<tr><td colspan="8">Non-qualifying funds excluded from general pool base${` <span class="badge excl">EXCLUDED</span>`}: ${fmtUSD(nqTotal)} (Equity ${fmt(nqEquity)} + Dividends ${fmt(nqDividends)} + Rights Issue ${fmt(nqRights)} + Grants ${fmt(nqGrants)})</td></tr>`;
+  }
+  wn += `<tr class="total"><td colspan="7">General Pool — Interest Capitalized (WACR applied from expenditure incurrence dates)</td><td>${fmtUSD(generalCapitalized)}</td></tr>`;
+  wn += `<tr class="total"><td colspan="7">General Pool — Interest Expensed (suspension / non-capitalizable excess)</td><td>${fmtUSD(generalExpensed)}</td></tr>`;
+  $('workingNoteBody').innerHTML = wn;
+
+  /* ---------- general borrowings working note (ICAP method) ---------- */
+  let gwn = '';
+  const fmtMonth = d => d ? d.toLocaleDateString('en-US', {year:'numeric', month:'short'}) : '—';
+  glWorkingRows.forEach(r => {
+    const label = r.tag ? `${r.name} <span class="badge before">${r.tag.toUpperCase()}</span>` : r.name;
+    gwn += `<tr>
+      <td>${label}</td>
+      <td>${fmtMonth(r.borrowDate)}</td>
+      <td>${fmtUSD(r.amt)}</td>
+      <td>${r.months.toFixed(2)}</td>
+      <td>${fmtUSD(r.outstanding)}</td>
+      <td>${fmtPct(r.rate*100)}</td>
+      <td>${fmtUSD(r.interest)}</td>
+    </tr>`;
+  });
+  if(glWorkingRows.length === 0){
+    gwn += `<tr><td colspan="7" style="color:var(--muted-2)">No general borrowings entered.</td></tr>`;
+  }
+  gwn += `<tr class="total"><td colspan="4">Total Loan Outstanding</td><td>${fmtUSD(totalLoanOutstanding)}</td><td></td><td></td></tr>`;
+  gwn += `<tr class="total"><td colspan="6">Total Interest</td><td>${fmtUSD(totalGeneralInterest)}</td></tr>`;
+  gwn += `<tr class="total"><td colspan="6" style="color:var(--gold)">Capitalization Rate = Total Interest ÷ Total Loan Outstanding</td><td style="color:var(--gold)">${fmtPct(WACR*100)}</td></tr>`;
+  $('generalWorkingNoteBody').innerHTML = gwn;
+}
+
+function stmtRow(label, value, indent, sub, grand, expenseRow){
+  const cls = ['stmt-row', indent?'indent':'', sub?'sub':'', grand?'grand':'', expenseRow?'expense-row':''].filter(Boolean).join(' ');
+  const valStr = value < 0 ? `(${fmtUSD(Math.abs(value))})` : fmtUSD(value);
+  return `<div class="${cls}"><span>${label}</span><span class="v">${valStr}</span></div>`;
+}
+
+calculate();
+</script>
+</body>
+</html>
